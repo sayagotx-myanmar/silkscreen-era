@@ -1,0 +1,41 @@
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+export function middleware(request: NextRequest) {
+  // Skip middleware for API routes and static files
+  if (
+    request.nextUrl.pathname.startsWith('/api') ||
+    request.nextUrl.pathname.startsWith('/_next') ||
+    request.nextUrl.pathname.includes('.')
+  ) {
+    return NextResponse.next();
+  }
+
+  // Check if user has auth cookie
+  const authCookie = request.cookies.get('erp_auth');
+  
+  // If on login page, allow access
+  if (request.nextUrl.pathname === '/login') {
+    // If already authenticated, redirect to dashboard
+    if (authCookie?.value === 'authenticated') {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+    return NextResponse.next();
+  }
+  
+  // For all other pages, check authentication
+  if (authCookie?.value !== 'authenticated') {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+  
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths except static files and API routes
+     */
+    '/((?!_next/static|_next/image|favicon.ico).*)',
+  ],
+};
