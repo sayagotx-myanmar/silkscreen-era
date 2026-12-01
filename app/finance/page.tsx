@@ -934,8 +934,10 @@ export default function FinancePage() {
                               {order.garment_type && (
                                 <div className="text-xs text-gray-600">({order.garment_type})</div>
                               )}
-                              {order.color_count && order.color_count > 1 && (
-                                <div className="text-xs text-gray-600">{order.color_count} colors</div>
+                              {order.color_count && (
+                                <div className="text-xs font-medium text-blue-600">
+                                  {order.color_count} {order.color_count === 1 ? 'color' : 'colors'}
+                                </div>
                               )}
                             </td>
                             <td className="text-right py-3">
@@ -995,6 +997,7 @@ export default function FinancePage() {
         @media print {
           @page {
             margin: 0.5in;
+            size: A4;
           }
           
           body * {
@@ -1019,6 +1022,16 @@ export default function FinancePage() {
           
           .print\\:block {
             display: block !important;
+          }
+          
+          /* Automatic page breaks for long invoices */
+          table tbody tr {
+            page-break-inside: avoid;
+          }
+          
+          /* Start new page after ~15 rows to prevent cutoff */
+          table tbody tr:nth-child(15n) {
+            page-break-after: auto;
           }
         }
       `}</style>
