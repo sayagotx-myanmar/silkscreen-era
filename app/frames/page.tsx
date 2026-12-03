@@ -68,6 +68,10 @@ export default function FramesPage() {
     color_number: number;
   }>>([{ customer_id: "", design_id: "", color_number: 1 }]);
 
+  const [showNewDesignModal, setShowNewDesignModal] = useState(false);
+  const [newDesignName, setNewDesignName] = useState("");
+  const [newDesignVersion, setNewDesignVersion] = useState(1);
+
   useEffect(() => {
     fetchFrames();
     fetchCustomers();
@@ -245,6 +249,35 @@ export default function FramesPage() {
     } catch (error) {
       console.error("Error removing slot:", error);
       alert("Slot ဖယ်ရှားမှု မအောင်မြင်ပါ");
+    }
+  }
+
+  async function handleCreateDesign() {
+    if (!newDesignName.trim()) {
+      alert("ဒီဇိုင်းအမည်ထည့်ပါ");
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("designs")
+        .insert([{
+          design_name: newDesignName.trim(),
+          version: newDesignVersion,
+        }])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      await fetchDesigns();
+      setShowNewDesignModal(false);
+      setNewDesignName("");
+      setNewDesignVersion(1);
+      alert("ဒီဇိုင်းအသစ်ဖန်တီးပြီးပါပြီ! ✅");
+    } catch (error) {
+      console.error("Error creating design:", error);
+      alert("ဒီဇိုင်းဖန်တီးမှု မအောင်မြင်ပါ");
     }
   }
 
@@ -438,7 +471,17 @@ export default function FramesPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-600 mb-1">ဒီဇိုင်း</label>
+                      <div className="flex justify-between items-center mb-1">
+                        <label className="block text-xs text-gray-600">ဒီဇိုင်း</label>
+                        <Button
+                          variant="link"
+                          size="sm"
+                          onClick={() => setShowNewDesignModal(true)}
+                          className="h-auto p-0 text-xs text-blue-600"
+                        >
+                          + ဒီဇိုင်းအသစ်
+                        </Button>
+                      </div>
                       <select
                         className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
                         value={slot.design_id}
@@ -557,6 +600,48 @@ export default function FramesPage() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Design Modal */}
+      {showNewDesignModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full">
+            <div className="p-6 border-b flex justify-between items-center">
+              <h2 className="text-xl font-bold">ဒီဇိုင်းအသစ်ဖန်တီးရန်</h2>
+              <Button variant="ghost" size="sm" onClick={() => setShowNewDesignModal(false)}>
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">ဒီဇိုင်းအမည်</label>
+                <Input
+                  type="text"
+                  placeholder="Logo Design"
+                  value={newDesignName}
+                  onChange={(e) => setNewDesignName(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">ဗားရှင်း</label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={newDesignVersion}
+                  onChange={(e) => setNewDesignVersion(parseInt(e.target.value) || 1)}
+                />
+              </div>
+              <div className="flex gap-2 pt-4">
+                <Button onClick={handleCreateDesign} className="flex-1">
+                  ဖန်တီးရန်
+                </Button>
+                <Button variant="outline" onClick={() => setShowNewDesignModal(false)}>
+                  ပယ်ဖျက်ရန်
+                </Button>
+              </div>
             </div>
           </div>
         </div>
