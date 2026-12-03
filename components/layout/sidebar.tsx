@@ -19,6 +19,7 @@ import {
   Menu,
   X,
   LogOut,
+  Frame,
 } from "lucide-react";
 
 const navigation = [
@@ -28,6 +29,7 @@ const navigation = [
   { name: "Order Intake", href: "/orders", icon: ShoppingCart },
   { name: "Order Management", href: "/order-management", icon: ClipboardList },
   { name: "Print Log", href: "/print-log", icon: Printer },
+  { name: "Frames", href: "/frames", icon: Frame },
   { name: "Finance", href: "/finance", icon: FileText },
   { name: "Income & Expenses", href: "/income-expenses", icon: Wallet },
   { name: "Reports", href: "/reports", icon: BarChart3 },
