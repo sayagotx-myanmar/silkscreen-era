@@ -72,6 +72,12 @@ export default function FramesPage() {
   const [newDesignName, setNewDesignName] = useState("");
   const [newDesignVersion, setNewDesignVersion] = useState(1);
 
+  const [showAddSlotModal, setShowAddSlotModal] = useState(false);
+  const [addSlotFrameId, setAddSlotFrameId] = useState("");
+  const [newSlotCustomerId, setNewSlotCustomerId] = useState("");
+  const [newSlotDesignId, setNewSlotDesignId] = useState("");
+  const [newSlotColorNumber, setNewSlotColorNumber] = useState(1);
+
   useEffect(() => {
     fetchFrames();
     fetchCustomers();
@@ -290,6 +296,59 @@ export default function FramesPage() {
       console.error("Error creating design:", error);
       alert(`ဒီဇိုင်းဖန်တီးမှု မအောင်မြင်ပါ: ${error.message || 'Unknown error'}`);
     }
+  }
+
+  async function handleAddSlotToFrame() {
+    if (!newSlotCustomerId || !newSlotDesignId) {
+      alert("ဖောက်သည်နှင့် ဒီဇိုင်းရွေးချယ်ပါ");
+      return;
+    }
+
+    try {
+      const frame = frames.find(f => f.frame_id === addSlotFrameId);
+      const nextSlotNumber = (frame?.frame_slots?.length || 0) + 1;
+
+      const { error } = await supabase
+        .from("frame_slots")
+        .insert([{
+          frame_id: addSlotFrameId,
+          slot_number: nextSlotNumber,
+          customer_id: newSlotCustomerId,
+          design_id: newSlotDesignId,
+          color_number: newSlotColorNumber,
+        }]);
+
+      if (error) throw error;
+
+      await supabase.from("frame_history").insert([{
+        frame_id: addSlotFrameId,
+        action_type: "slot_added",
+        details: "Slot အသစ်ထည့်ခဲ့သည်",
+      }]);
+
+      await fetchFrames();
+      setShowAddSlotModal(false);
+      setAddSlotFrameId("");
+      setNewSlotCustomerId("");
+      setNewSlotDesignId("");
+      setNewSlotColorNumber(1);
+
+      // Refresh the detail view if it's open
+      if (selectedFrame && selectedFrame.frame_id === addSlotFrameId) {
+        const updated = frames.find(f => f.frame_id === addSlotFrameId);
+        if (updated) setSelectedFrame(updated);
+      }
+
+      alert("Slot အသစ်ထည့်ပြီးပါပြီ! ✅");
+    } catch (error: any) {
+      console.error("Error adding slot:", error);
+      alert(`Slot ထည့်မှု မအောင်မြင်ပါ: ${error.message || 'Unknown error'}`);
+    }
+  }
+
+  function openAddSlotModal(frameId: string) {
+    setAddSlotFrameId(frameId);
+    setShowAddSlotModal(true);
   }
 
   async function openFrameDetail(frame: Frame) {
@@ -586,6 +645,15 @@ export default function FramesPage() {
                   ))}
 
                   <Button
+                    onClick={() => openAddSlotModal(selectedFrame.frame_id)}
+                    variant="outline"
+                    className="w-full"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    + Slot အသစ်ထည့်ရန်
+                  </Button>
+
+                  <Button
                     variant="destructive"
                     className="w-full"
                     onClick={() => handleWashFrame(selectedFrame.frame_id)}
@@ -594,8 +662,15 @@ export default function FramesPage() {
                   </Button>
                 </>
               ) : (
-                <div className="text-center py-8 text-gray-500">
-                  ဤဘောင်တွင် ဒီဇိုင်းများမရှိပါ
+                <div className="text-center py-8">
+                  <p className="text-gray-500 mb-4">ဤဘောင်တွင် ဒီဇိုင်းများမရှိပါ</p>
+                  <Button
+                    onClick={() => openAddSlotModal(selectedFrame.frame_id)}
+                    variant="default"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    + ဒီဇိုင်းထည့်ရန်
+                  </Button>
                 </div>
               )}
 
@@ -650,6 +725,79 @@ export default function FramesPage() {
                   ဖန်တီးရန်
                 </Button>
                 <Button variant="outline" onClick={() => setShowNewDesignModal(false)}>
+                  ပယ်ဖျက်ရန်
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Slot Modal */}
+      {showAddSlotModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full">
+            <div className="p-6 border-b flex justify-between items-center">
+              <h2 className="text-xl font-bold">Slot အသစ်ထည့်ရန်</h2>
+              <Button variant="ghost" size="sm" onClick={() => setShowAddSlotModal(false)}>
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">ဖောက်သည်</label>
+                <select
+                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={newSlotCustomerId}
+                  onChange={(e) => setNewSlotCustomerId(e.target.value)}
+                >
+                  <option value="">ရွေးချယ်ပါ</option>
+                  {customers.map((c) => (
+                    <option key={c.customer_id} value={c.customer_id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-2">
+                  <label className="block text-sm font-medium">ဒီဇိုင်း</label>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    onClick={() => setShowNewDesignModal(true)}
+                    className="h-auto p-0 text-xs text-blue-600"
+                  >
+                    + ဒီဇိုင်းအသစ်
+                  </Button>
+                </div>
+                <select
+                  className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={newSlotDesignId}
+                  onChange={(e) => setNewSlotDesignId(e.target.value)}
+                >
+                  <option value="">ရွေးချယ်ပါ</option>
+                  {designs.map((d) => (
+                    <option key={d.design_id} value={d.design_id}>
+                      {d.design_name} v{d.version}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">အရောင်နံပါတ်</label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={newSlotColorNumber}
+                  onChange={(e) => setNewSlotColorNumber(parseInt(e.target.value) || 1)}
+                />
+              </div>
+              <div className="flex gap-2 pt-4">
+                <Button onClick={handleAddSlotToFrame} className="flex-1">
+                  ထည့်ရန်
+                </Button>
+                <Button variant="outline" onClick={() => setShowAddSlotModal(false)}>
                   ပယ်ဖျက်ရန်
                 </Button>
               </div>
