@@ -157,14 +157,19 @@ export default function FramesPage() {
     }
 
     try {
+      const frameIdPadded = newFrameId.padStart(3, '0');
+
       const { error: frameError } = await supabase
         .from("frames")
-        .insert([{ frame_id: newFrameId.padStart(3, '0') }]);
+        .insert([{ frame_id: frameIdPadded }]);
 
-      if (frameError) throw frameError;
+      if (frameError) {
+        console.error("Frame insert error:", frameError);
+        throw frameError;
+      }
 
       const slotsToInsert = validSlots.map((slot, idx) => ({
-        frame_id: newFrameId.padStart(3, '0'),
+        frame_id: frameIdPadded,
         slot_number: idx + 1,
         customer_id: slot.customer_id,
         design_id: slot.design_id,
@@ -175,10 +180,13 @@ export default function FramesPage() {
         .from("frame_slots")
         .insert(slotsToInsert);
 
-      if (slotsError) throw slotsError;
+      if (slotsError) {
+        console.error("Slots insert error:", slotsError);
+        throw slotsError;
+      }
 
       await supabase.from("frame_history").insert([{
-        frame_id: newFrameId.padStart(3, '0'),
+        frame_id: frameIdPadded,
         action_type: "created",
         details: `ဒီဇိုင်း ${validSlots.length} ခုဖြင့် ဘောင်အသစ်ဖန်တီးခဲ့သည်`,
       }]);
@@ -188,9 +196,9 @@ export default function FramesPage() {
       setNewFrameId("");
       setNewSlots([{ customer_id: "", design_id: "", color_number: 1 }]);
       alert("ဘောင်အသစ်ဖန်တီးပြီးပါပြီ! ✅");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error creating frame:", error);
-      alert("ဘောင်ဖန်တီးမှု မအောင်မြင်ပါ");
+      alert(`ဘောင်ဖန်တီးမှု မအောင်မြင်ပါ: ${error.message || error.hint || 'Unknown error'}`);
     }
   }
 
@@ -268,16 +276,19 @@ export default function FramesPage() {
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error("Design creation error:", error);
+        throw error;
+      }
 
       await fetchDesigns();
       setShowNewDesignModal(false);
       setNewDesignName("");
       setNewDesignVersion(1);
       alert("ဒီဇိုင်းအသစ်ဖန်တီးပြီးပါပြီ! ✅");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error creating design:", error);
-      alert("ဒီဇိုင်းဖန်တီးမှု မအောင်မြင်ပါ");
+      alert(`ဒီဇိုင်းဖန်တီးမှု မအောင်မြင်ပါ: ${error.message || 'Unknown error'}`);
     }
   }
 
